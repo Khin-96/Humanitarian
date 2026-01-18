@@ -1,0 +1,42 @@
+# Core
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+python-dotenv==1.0.0
+pydantic==2.5.3
+pydantic-settings==2.1.0
+
+# Data Processing
+pandas>=2.2.0
+numpy>=1.26.0
+geopandas>=0.14.2
+shapely>=2.0.2
+pyproj>=3.6.1
+fiona>=1.9.5
+
+# Database
+sqlalchemy==2.0.25
+psycopg2-binary==2.9.9
+geoalchemy2==0.14.3
+alembic==1.13.1
+
+# Mapping
+folium==0.15.1
+branca==0.7.1
+
+# API Clients
+requests==2.31.0
+httpx==0.26.0
+hdx-python-api==6.2.2
+
+# Raster Processing (WorldPop)
+rasterio==1.3.9
+rasterstats==0.19.0
+
+# Utilities
+python-multipart==0.0.6
+aiofiles==23.2.1
+orjson==3.9.12
+
+# Development
+pytest==7.4.4
+black==23.12.1

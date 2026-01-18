@@ -1,0 +1,100 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: humanitarian-api
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://humanitarian:${DB_PASSWORD:-humanitarian}@db:5432/humanitarian_gis
+      - POSTGIS_ENABLED=true
+      - APP_ENV=${APP_ENV:-development}
+      - DEBUG=${DEBUG:-true}
+      - SECRET_KEY=${SECRET_KEY:-development-secret-key}
+      - HDX_API_KEY=${HDX_API_KEY:-}
+      - ACLED_API_KEY=${ACLED_API_KEY:-}
+      - ACLED_EMAIL=${ACLED_EMAIL:-}
+      - DATA_DIR=/app/data
+      - CACHE_DIR=/app/cache
+      - EXPORT_DIR=/app/exports
+    volumes:
+      - ./data:/app/data
+      - ./cache:/app/cache
+      - ./exports:/app/exports
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - humanitarian-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  db:
+    image: postgis/postgis:14-3.3
+    container_name: humanitarian-db
+    environment:
+      - POSTGRES_USER=humanitarian
+      - POSTGRES_PASSWORD=${DB_PASSWORD:-humanitarian}
+      - POSTGRES_DB=humanitarian_gis
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/init_db.sql:/docker-entrypoint-initdb.d/01_init.sql
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+    networks:
+      - humanitarian-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U humanitarian -d humanitarian_gis"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Optional: pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: humanitarian-pgadmin
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=${PGADMIN_EMAIL:-admin@humanitarian.local}
+      - PGADMIN_DEFAULT_PASSWORD=${PGADMIN_PASSWORD:-admin}
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    restart: unless-stopped
+    networks:
+      - humanitarian-network
+    profiles:
+      - tools
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:7-alpine
+    container_name: humanitarian-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    restart: unless-stopped
+    networks:
+      - humanitarian-network
+    profiles:
+      - cache
+
+volumes:
+  pgdata:
+    driver: local
+  redisdata:
+    driver: local
+
+networks:
+  humanitarian-network:
+    driver: bridge
